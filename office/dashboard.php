@@ -13,7 +13,7 @@ $tripsToday   = $conn->query("SELECT COUNT(*) as c FROM trips WHERE scheduled_da
 $inProgress   = $conn->query("SELECT COUNT(*) as c FROM trips WHERE status='in_progress'")->fetch_assoc()['c'];
 $driversAvail = $conn->query("SELECT COUNT(*) as c FROM users WHERE role='driver' AND status='active'")->fetch_assoc()['c'];
 $delayed      = $conn->query("SELECT COUNT(*) as c FROM trips WHERE status='assigned' AND scheduled_date < CURDATE()")->fetch_assoc()['c'];
-$maintReqs    = $conn->query("SELECT COUNT(*) as c FROM vehicles WHERE status='maintenance'")->fetch_assoc()['c'];
+$maintReqs    = $conn->query("SELECT COUNT(*) as c FROM maintenance_requests WHERE status IN ('open','in_progress')")->fetch_assoc()['c'];
 $maintVehicles = $conn->query("SELECT COUNT(*) as c FROM vehicles WHERE status='in_transit'")->fetch_assoc()['c'];
 
 $recentTrips  = $conn->query("

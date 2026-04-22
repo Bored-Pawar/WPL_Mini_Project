@@ -1,12 +1,22 @@
 <?php
 require_once __DIR__ . '/../config/auth.php';
 requireRole('mechanic');
+require_once __DIR__ . '/../config/database.php';
 
 $pageTitle   = 'Vehicle Status';
 $currentPage = 'vehicle_status.php';
 $userRole    = getUserRole();
 $userName    = currentUserName();
 $extraStyles = '';
+
+$vehicles = $conn->query("
+    SELECT v.vehicle_id, v.registration_no, v.vehicle_type, v.make_model, v.status,
+           MAX(mr.resolved_at) AS last_service
+    FROM vehicles v
+    LEFT JOIN maintenance_requests mr ON v.vehicle_id = mr.vehicle_id AND mr.status = 'resolved'
+    GROUP BY v.vehicle_id
+    ORDER BY v.vehicle_id ASC
+");
 
 include __DIR__ . '/../includes/header.php';
 ?>
@@ -21,14 +31,26 @@ include __DIR__ . '/../includes/header.php';
       <div class="table-wrapper">
         <table id="vehicleTable">
           <thead>
-            <tr><th>Vehicle ID</th><th>Registration</th><th>Type</th><th>Make / Model</th><th>Last Service</th><th>Status</th></tr>
+            <tr><th>#</th><th>Registration</th><th>Type</th><th>Make / Model</th><th>Last Service</th><th>Status</th></tr>
           </thead>
           <tbody>
-            <tr><td>VH-001</td><td>MH-12-AB-1234</td><td>Truck</td><td>Tata LPT 1109</td><td>2026-03-20</td><td><span class="badge" style="background-color:#27ae60;">Available</span></td></tr>
-            <tr><td>VH-002</td><td>MH-04-CD-5678</td><td>Van</td><td>Ashok Leyland Dost</td><td>2026-03-28</td><td><span class="badge" style="background-color:#e67e22;">Maintenance</span></td></tr>
-            <tr><td>VH-003</td><td>MH-01-EF-9012</td><td>Lorry</td><td>Ashok Leyland 1616</td><td>2026-03-30</td><td><span class="badge" style="background-color:#e67e22;">Maintenance</span></td></tr>
-            <tr><td>VH-004</td><td>MH-08-GH-3456</td><td>Van</td><td>Mahindra Bolero Camper</td><td>2026-02-14</td><td><span class="badge" style="background-color:#2980b9;">In Transit</span></td></tr>
-            <tr><td>VH-005</td><td>MH-20-JK-7890</td><td>Trailer</td><td>Volvo FMX</td><td>2026-01-30</td><td><span class="badge" style="background-color:#27ae60;">Available</span></td></tr>
+            <?php
+            $statusColors = ['available'=>'#27ae60','in_transit'=>'#2980b9','maintenance'=>'#e67e22'];
+            if ($vehicles && $vehicles->num_rows > 0):
+              while ($row = $vehicles->fetch_assoc()):
+                $color = $statusColors[$row['status']] ?? '#95a5a6';
+            ?>
+            <tr>
+              <td>VH-<?= str_pad($row['vehicle_id'], 3, '0', STR_PAD_LEFT) ?></td>
+              <td><?= htmlspecialchars($row['registration_no']) ?></td>
+              <td><?= ucfirst($row['vehicle_type']) ?></td>
+              <td><?= htmlspecialchars($row['make_model'] ?? '-') ?></td>
+              <td><?= $row['last_service'] ? date('Y-m-d', strtotime($row['last_service'])) : 'No service record' ?></td>
+              <td><span class="badge" style="background-color:<?= $color ?>;"><?= ucfirst(str_replace('_', ' ', $row['status'])) ?></span></td>
+            </tr>
+            <?php endwhile; else: ?>
+            <tr><td colspan="6" style="color:#adb5bd;text-align:center;">No vehicles in fleet.</td></tr>
+            <?php endif; ?>
           </tbody>
         </table>
       </div>

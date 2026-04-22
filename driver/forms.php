@@ -3,33 +3,87 @@ require_once __DIR__ . '/../config/auth.php';
 requireRole('driver');
 require_once __DIR__ . '/../config/database.php';
 
-$uid = currentUserId();
+$uid = (int)currentUserId();
 
-$reportMessage = '';
+$reportMessage  = '';
+$expenseMessage = '';
+$feedbackMessage = '';
+
+// Handle trip report
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['form_type']) && $_POST['form_type'] === 'report') {
     $trip_id  = (int)$_POST['trip_id'];
     $fuel     = (float)$_POST['fuel_used'];
     $distance = (float)$_POST['distance'];
     $issues   = trim(htmlspecialchars($_POST['issues'] ?? ''));
 
-    $stmt = $conn->prepare("INSERT INTO trip_reports (trip_id, fuel_used, distance_km, issues) VALUES (?, ?, ?, ?)");
-    $stmt->bind_param("idds", $trip_id, $fuel, $distance, $issues);
+    $stmt = $conn->prepare("INSERT INTO trip_reports (trip_id, driver_id, fuel_used, distance_km, issues) VALUES (?, ?, ?, ?, ?)");
+    $stmt->bind_param("iidds", $trip_id, $uid, $fuel, $distance, $issues);
 
     if ($stmt->execute()) {
         $conn->query("UPDATE trips SET status='completed' WHERE trip_id=$trip_id");
         $reportMessage = 'success';
+        // Audit log
+        $det = "Driver submitted report for TRP-" . str_pad($trip_id, 3, '0', STR_PAD_LEFT);
+        $al  = $conn->prepare("INSERT INTO audit_log (user_id, action, target_type, target_id, detail) VALUES (?, 'report_submitted', 'trip', ?, ?)");
+        $al->bind_param("iis", $uid, $trip_id, $det);
+        $al->execute(); $al->close();
     } else {
         $reportMessage = 'error';
     }
     $stmt->close();
 }
 
+// Handle expense log
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['form_type']) && $_POST['form_type'] === 'expense') {
+    $trip_id  = (int)$_POST['trip_id'];
+    $amount   = (float)$_POST['amount'];
+    $category = $_POST['category'];
+    $desc     = trim(htmlspecialchars($_POST['description'] ?? ''));
+
+    $stmt = $conn->prepare("INSERT INTO expenses (trip_id, driver_id, amount, category, description) VALUES (?, ?, ?, ?, ?)");
+    $stmt->bind_param("iidss", $trip_id, $uid, $amount, $category, $desc);
+    $expenseMessage = $stmt->execute() ? 'success' : 'error';
+    $stmt->close();
+}
+
+// Handle driver feedback
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['form_type']) && $_POST['form_type'] === 'driver_feedback') {
+    $fb_type = $_POST['feedback_type'];
+    $subject = trim(htmlspecialchars($_POST['subject'] ?? ''));
+    $desc    = trim(htmlspecialchars($_POST['description']));
+    $full_desc = $subject ? "Subject: $subject\n$desc" : $desc;
+
+    $stmt = $conn->prepare("INSERT INTO feedback (user_id, feedback_type, description, is_anonymous) VALUES (?, ?, ?, 0)");
+    $stmt->bind_param("iss", $uid, $fb_type, $full_desc);
+    $feedbackMessage = $stmt->execute() ? 'success' : 'error';
+    $stmt->close();
+}
+
+// Unreported trips (for report form)
 $unreportedTrips = $conn->query("
     SELECT t.trip_id, t.route_from, t.route_to, t.scheduled_date
     FROM trips t
     LEFT JOIN trip_reports tr ON t.trip_id = tr.trip_id
     WHERE t.driver_id = $uid AND tr.report_id IS NULL
     ORDER BY t.scheduled_date DESC
+");
+
+// All driver trips (for expense form)
+$allMyTrips = $conn->query("
+    SELECT trip_id, route_from, route_to, scheduled_date
+    FROM trips
+    WHERE driver_id = $uid
+    ORDER BY scheduled_date DESC
+");
+
+// Recent expenses
+$recentExpenses = $conn->query("
+    SELECT e.submitted_at, t.trip_id, t.route_from, t.route_to, e.category, e.amount, e.description
+    FROM expenses e
+    JOIN trips t ON e.trip_id = t.trip_id
+    WHERE e.driver_id = $uid
+    ORDER BY e.submitted_at DESC
+    LIMIT 5
 ");
 
 $pageTitle   = 'Forms';
@@ -143,28 +197,38 @@ include __DIR__ . '/../includes/header.php';
       </div>
       <div class="card" style="max-width:620px;margin:0 auto;padding:32px 40px;">
         <div class="card-header">Log a New Expense</div>
-        <div class="alert alert-success" id="expenseSuccess" style="display:none;">Expense logged successfully!</div>
-        <form id="expenseForm" novalidate>
+        <?php if ($expenseMessage === 'success'): ?>
+          <div class="alert alert-success">Expense logged successfully!</div>
+        <?php elseif ($expenseMessage === 'error'): ?>
+          <div class="alert alert-danger">Failed to log expense. Please try again.</div>
+        <?php endif; ?>
+        <form id="expenseForm" method="POST" action="" novalidate>
+          <input type="hidden" name="form_type" value="expense">
           <div class="form-grid">
             <div class="form-group full">
               <label for="exp-trip">Trip *</label>
-              <select id="exp-trip" name="trip" data-required data-err-id="err-exp-trip">
+              <select id="exp-trip" name="trip_id" data-required data-err-id="err-exp-trip">
                 <option value="">-- Select trip --</option>
-                <option>TRP-001 — Mumbai to Pune</option>
-                <option>TRP-004 — Pune to Kolhapur</option>
+                <?php $allMyTrips->data_seek(0); while ($t = $allMyTrips->fetch_assoc()): ?>
+                  <option value="<?= $t['trip_id'] ?>">TRP-<?= str_pad($t['trip_id'], 3, '0', STR_PAD_LEFT) ?> &mdash; <?= htmlspecialchars($t['route_from']) ?> to <?= htmlspecialchars($t['route_to']) ?></option>
+                <?php endwhile; ?>
               </select>
               <span class="error-msg" id="err-exp-trip"></span>
             </div>
             <div class="form-group">
               <label for="exp-amount">Amount (Rs.) *</label>
-              <input type="number" id="exp-amount" name="amount" placeholder="e.g. 850" min="0" data-required data-err-id="err-amount">
+              <input type="number" id="exp-amount" name="amount" placeholder="e.g. 850" min="0" step="0.01" data-required data-err-id="err-amount">
               <span class="error-msg" id="err-amount"></span>
             </div>
             <div class="form-group">
               <label for="exp-category">Category *</label>
               <select id="exp-category" name="category" data-required data-err-id="err-cat">
                 <option value="">-- Select category --</option>
-                <option>Fuel</option><option>Toll</option><option>Food</option><option>Other</option>
+                <option value="fuel">Fuel</option>
+                <option value="toll">Toll</option>
+                <option value="food">Food</option>
+                <option value="repair">Repair</option>
+                <option value="other">Other</option>
               </select>
               <span class="error-msg" id="err-cat"></span>
             </div>
@@ -184,9 +248,18 @@ include __DIR__ . '/../includes/header.php';
         <table>
           <thead><tr><th>Date</th><th>Trip</th><th>Category</th><th>Amount (Rs.)</th><th>Description</th></tr></thead>
           <tbody>
-            <tr><td>2026-03-28</td><td>TRP-001</td><td>Toll</td><td>420</td><td>Khopoli expressway toll</td></tr>
-            <tr><td>2026-03-28</td><td>TRP-001</td><td>Fuel</td><td>3,200</td><td>Diesel refill at HP pump, Khopoli</td></tr>
-            <tr><td>2026-03-20</td><td>TRP-004</td><td>Food</td><td>180</td><td>Lunch at Dhaba, Satara bypass</td></tr>
+            <?php if ($recentExpenses && $recentExpenses->num_rows > 0):
+              while ($row = $recentExpenses->fetch_assoc()): ?>
+            <tr>
+              <td><?= date('Y-m-d', strtotime($row['submitted_at'])) ?></td>
+              <td>TRP-<?= str_pad($row['trip_id'], 3, '0', STR_PAD_LEFT) ?></td>
+              <td><?= ucfirst($row['category']) ?></td>
+              <td><?= number_format($row['amount'], 2) ?></td>
+              <td><?= htmlspecialchars($row['description'] ?? '-') ?></td>
+            </tr>
+            <?php endwhile; else: ?>
+            <tr><td colspan="5" style="color:#adb5bd;text-align:center;">No expenses logged yet.</td></tr>
+            <?php endif; ?>
           </tbody>
         </table>
       </div>
@@ -200,14 +273,21 @@ include __DIR__ . '/../includes/header.php';
       </div>
       <div class="card" style="max-width:580px;margin:0 auto;padding:32px 40px;">
         <div class="card-header">Driver Feedback Form</div>
-        <div class="alert alert-success" id="feedbackSuccess" style="display:none;">Feedback submitted successfully!</div>
-        <form id="feedbackForm" novalidate>
+        <?php if ($feedbackMessage === 'success'): ?>
+          <div class="alert alert-success">Feedback submitted successfully!</div>
+        <?php elseif ($feedbackMessage === 'error'): ?>
+          <div class="alert alert-danger">Failed to submit feedback. Please try again.</div>
+        <?php endif; ?>
+        <form id="feedbackForm" method="POST" action="" novalidate>
+          <input type="hidden" name="form_type" value="driver_feedback">
           <div class="form-grid single">
             <div class="form-group">
               <label for="fb-type">Feedback Type *</label>
-              <select id="fb-type" name="type" data-required data-err-id="err-fb-type">
+              <select id="fb-type" name="feedback_type" data-required data-err-id="err-fb-type">
                 <option value="">-- Select type --</option>
-                <option>Complaint</option><option>Suggestion</option><option>Appreciation</option>
+                <option value="complaint">Complaint</option>
+                <option value="suggestion">Suggestion</option>
+                <option value="appreciation">Appreciation</option>
               </select>
               <span class="error-msg" id="err-fb-type"></span>
             </div>
@@ -258,17 +338,19 @@ include __DIR__ . '/../includes/header.php';
     })();
     <?php if ($reportMessage): ?>
     document.addEventListener('DOMContentLoaded', function(){ showForm('report-view'); });
+    <?php elseif ($expenseMessage): ?>
+    document.addEventListener('DOMContentLoaded', function(){ showForm('expenses-view'); });
+    <?php elseif ($feedbackMessage): ?>
+    document.addEventListener('DOMContentLoaded', function(){ showForm('feedback-view'); });
     <?php endif; ?>
     document.getElementById('reportForm').addEventListener('submit', function(e) {
       if (!validateForm('reportForm')) e.preventDefault();
     });
     document.getElementById('expenseForm').addEventListener('submit', function(e) {
-      e.preventDefault();
-      if (validateForm('expenseForm')) { this.reset(); document.getElementById('expenseSuccess').style.display='block'; }
+      if (!validateForm('expenseForm')) e.preventDefault();
     });
     document.getElementById('feedbackForm').addEventListener('submit', function(e) {
-      e.preventDefault();
-      if (validateForm('feedbackForm')) { this.reset(); document.getElementById('feedbackSuccess').style.display='block'; }
+      if (!validateForm('feedbackForm')) e.preventDefault();
     });
   </script>
 

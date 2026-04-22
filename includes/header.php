@@ -31,6 +31,7 @@
           <a href="/WPL/logistics-portal/admin/manage_users.php"<?= $currentPage === 'manage_users.php' ? ' class="active"' : '' ?>>Manage Users</a>
           <a href="/WPL/logistics-portal/admin/manage_vehicles.php"<?= $currentPage === 'manage_vehicles.php' ? ' class="active"' : '' ?>>Manage Vehicles</a>
           <a href="/WPL/logistics-portal/admin/settings.php"<?= $currentPage === 'settings.php' ? ' class="active"' : '' ?>>System Settings</a>
+          <a href="/WPL/logistics-portal/admin/view_feedback.php"<?= $currentPage === 'view_feedback.php' ? ' class="active"' : '' ?>>View Feedback</a>
         <?php elseif ($userRole === 'office'): ?>
           <a href="/WPL/logistics-portal/office/dashboard.php"<?= $currentPage === 'dashboard.php' ? ' class="active"' : '' ?>>Dashboard</a>
           <a href="/WPL/logistics-portal/office/assign_work.php"<?= $currentPage === 'assign_work.php' ? ' class="active"' : '' ?>>Assign Work</a>
@@ -49,6 +50,7 @@
     <div class="sidebar-section">
       <nav>
         <a href="/WPL/logistics-portal/shared/profile.php"<?= $currentPage === 'profile.php' ? ' class="active"' : '' ?>>Profile</a>
+        <a href="/WPL/logistics-portal/shared/feedback.php"<?= $currentPage === 'feedback.php' ? ' class="active"' : '' ?>>Feedback</a>
         <a href="/WPL/logistics-portal/logout.php">Logout</a>
       </nav>
     </div>

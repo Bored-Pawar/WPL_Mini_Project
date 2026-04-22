@@ -9,10 +9,24 @@ $userRole    = getUserRole();
 $userName    = currentUserName();
 $extraStyles = '';
 
-$uid = currentUserId();
+$uid = (int)currentUserId();
+
 $myTotal     = $conn->query("SELECT COUNT(*) as c FROM trips WHERE driver_id = $uid")->fetch_assoc()['c'];
 $myPending   = $conn->query("SELECT COUNT(*) as c FROM trips WHERE driver_id = $uid AND status IN ('assigned','in_progress')")->fetch_assoc()['c'];
 $myCompleted = $conn->query("SELECT COUNT(*) as c FROM trips WHERE driver_id = $uid AND status = 'completed'")->fetch_assoc()['c'];
+
+$pendingReports = $conn->query("
+    SELECT COUNT(*) as c
+    FROM trips t
+    LEFT JOIN trip_reports tr ON t.trip_id = tr.trip_id
+    WHERE t.driver_id = $uid AND tr.report_id IS NULL AND t.status = 'completed'
+")->fetch_assoc()['c'];
+
+$totalKm = $conn->query("
+    SELECT COALESCE(SUM(tr.distance_km), 0) as km
+    FROM trip_reports tr
+    WHERE tr.driver_id = $uid
+")->fetch_assoc()['km'];
 
 $nextTrip = $conn->query("
     SELECT t.trip_id, t.route_from, t.route_to, t.scheduled_date, v.registration_no
@@ -48,24 +62,24 @@ include __DIR__ . '/../includes/header.php';
         <div class="stat-sub">Assigned / in progress</div>
       </div>
       <div class="stat-card accent-blue">
-        <div class="stat-label">Completed Trips</div>
-        <div class="stat-value"><?= $myCompleted ?></div>
-        <div class="stat-sub">All time</div>
+        <div class="stat-label">Km Driven</div>
+        <div class="stat-value"><?= number_format($totalKm, 0) ?></div>
+        <div class="stat-sub">Total distance logged</div>
       </div>
       <div class="stat-card accent-red">
         <div class="stat-label">Pending Reports</div>
-        <div class="stat-value"><?= $myPending ?></div>
-        <div class="stat-sub">Submit now</div>
+        <div class="stat-value"><?= $pendingReports ?></div>
+        <div class="stat-sub">Completed trips without report</div>
       </div>
     </div>
 
     <div class="card">
       <div class="card-header">Quick Actions</div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
-        <a href="/WPL/logistics-portal/driver/my_trips.php" class="btn btn-primary" style="justify-content:center;padding:14px 10px;font-size:13px;">My Trips</a>
-        <a href="/WPL/logistics-portal/driver/forms.php#report" class="btn btn-primary" style="justify-content:center;padding:14px 10px;font-size:13px;">Submit Report</a>
-        <a href="/WPL/logistics-portal/driver/forms.php#expenses" class="btn btn-primary" style="justify-content:center;padding:14px 10px;font-size:13px;">Expenses</a>
-        <a href="/WPL/logistics-portal/driver/forms.php#feedback" class="btn btn-primary" style="justify-content:center;padding:14px 10px;font-size:13px;">Feedback</a>
+        <a href="/WPL/logistics-portal/driver/my_trips.php"            class="btn btn-primary" style="justify-content:center;padding:14px 10px;font-size:13px;">My Trips</a>
+        <a href="/WPL/logistics-portal/driver/forms.php#report"        class="btn btn-primary" style="justify-content:center;padding:14px 10px;font-size:13px;">Submit Report</a>
+        <a href="/WPL/logistics-portal/driver/forms.php#expenses"      class="btn btn-primary" style="justify-content:center;padding:14px 10px;font-size:13px;">Expenses</a>
+        <a href="/WPL/logistics-portal/driver/forms.php#feedback"      class="btn btn-primary" style="justify-content:center;padding:14px 10px;font-size:13px;">Feedback</a>
       </div>
     </div>
 
@@ -89,14 +103,17 @@ include __DIR__ . '/../includes/header.php';
       <table>
         <thead><tr><th>Trip ID</th><th>Route</th><th>Date</th><th>Status</th></tr></thead>
         <tbody>
-          <?php while ($row = $recentHistory->fetch_assoc()): ?>
+          <?php if ($recentHistory && $recentHistory->num_rows > 0):
+            while ($row = $recentHistory->fetch_assoc()): ?>
           <tr>
             <td>TRP-<?= str_pad($row['trip_id'], 3, '0', STR_PAD_LEFT) ?></td>
             <td><?= htmlspecialchars($row['route']) ?></td>
             <td><?= $row['scheduled_date'] ?></td>
             <td><span class="badge" style="background-color:#27ae60;">Completed</span></td>
           </tr>
-          <?php endwhile; ?>
+          <?php endwhile; else: ?>
+          <tr><td colspan="4" style="color:#adb5bd;text-align:center;">No completed trips yet.</td></tr>
+          <?php endif; ?>
         </tbody>
       </table>
     </div>
