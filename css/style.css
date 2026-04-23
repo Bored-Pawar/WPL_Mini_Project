@@ -1,9 +1,3 @@
-/* =============================================
-   LOGISTICS PORTAL — Global Stylesheet
-   Design tokens: dark navy sidebar, teal accent
-   ============================================= */
-
-/* --- Reset & Base --- */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {

@@ -46,7 +46,7 @@ include __DIR__ . '/../includes/header.php';
               <td><?= htmlspecialchars($row['route_to']) ?></td>
               <td><?= $row['scheduled_date'] ?></td>
               <td><span class="badge" style="background-color:<?= $color ?>;"><?= ucfirst(str_replace('_', ' ', $row['status'])) ?></span></td>
-              <td><a href="/WPL/logistics-portal/driver/forms.php#report" class="btn btn-secondary btn-sm">Report</a></td>
+              <td><a href="/logistics-portal/driver/forms.php#report" class="btn btn-secondary btn-sm">Report</a></td>
             </tr>
             <?php endwhile; ?>
           </tbody>

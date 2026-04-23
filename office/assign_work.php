@@ -3,25 +3,72 @@ require_once __DIR__ . '/../config/auth.php';
 requireRole('office');
 require_once __DIR__ . '/../config/database.php';
 
-$tripMessage = '';
+// Safe column migrations for installs that haven't re-run setup.php
+$conn->query("ALTER TABLE trips ADD COLUMN IF NOT EXISTS cargo_description TEXT NULL");
+$conn->query("ALTER TABLE trips ADD COLUMN IF NOT EXISTS notes TEXT NULL");
 
+$tripMessage  = '';
+$maintMessage = '';
+
+// Handle assign trip
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['form_type']) && $_POST['form_type'] === 'trip') {
-    $driver_id  = (int)$_POST['driver_id'];
-    $vehicle_id = (int)$_POST['vehicle_id'];
-    $route_from = trim(htmlspecialchars($_POST['route_from']));
-    $route_to   = trim(htmlspecialchars($_POST['route_to']));
-    $trip_date  = $_POST['trip_date'];
-    $assigned_by = currentUserId();
+    $driver_id        = (int)$_POST['driver_id'];
+    $vehicle_id       = (int)$_POST['vehicle_id'];
+    $route_from       = trim(htmlspecialchars($_POST['route_from']));
+    $route_to         = trim(htmlspecialchars($_POST['route_to']));
+    $trip_date        = $_POST['trip_date'];
+    $cargo_description = trim(htmlspecialchars($_POST['cargo'] ?? ''));
+    $notes            = trim(htmlspecialchars($_POST['notes'] ?? ''));
+    $assigned_by      = currentUserId();
 
-    $stmt = $conn->prepare("INSERT INTO trips (driver_id, vehicle_id, route_from, route_to, scheduled_date, assigned_by) VALUES (?, ?, ?, ?, ?, ?)");
-    $stmt->bind_param("iisssi", $driver_id, $vehicle_id, $route_from, $route_to, $trip_date, $assigned_by);
-    $tripMessage = $stmt->execute() ? 'success' : 'error';
+    $stmt = $conn->prepare("INSERT INTO trips (driver_id, vehicle_id, route_from, route_to, cargo_description, notes, scheduled_date, assigned_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+    $stmt->bind_param("iisssssi", $driver_id, $vehicle_id, $route_from, $route_to, $cargo_description, $notes, $trip_date, $assigned_by);
+    if ($stmt->execute()) {
+        $new_trip_id = $conn->insert_id;
+        $tripMessage = 'success';
+        // Audit log
+        $uid = $assigned_by;
+        $det = "Trip TRP-" . str_pad($new_trip_id, 3, '0', STR_PAD_LEFT) . " assigned: $route_from to $route_to";
+        $al  = $conn->prepare("INSERT INTO audit_log (user_id, action, target_type, target_id, detail) VALUES (?, 'trip_assigned', 'trip', ?, ?)");
+        $al->bind_param("iis", $uid, $new_trip_id, $det);
+        $al->execute(); $al->close();
+    } else {
+        $tripMessage = 'error';
+    }
     $stmt->close();
 }
 
-$drivers  = $conn->query("SELECT user_id, name FROM users WHERE role='driver' AND status='active'");
-$vehicles = $conn->query("SELECT vehicle_id, registration_no, vehicle_type FROM vehicles WHERE status='available'");
-$mechanics = $conn->query("SELECT user_id, name FROM users WHERE role='mechanic' AND status='active'");
+// Handle assign maintenance
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['form_type']) && $_POST['form_type'] === 'maintenance') {
+    $vehicle_id       = (int)$_POST['vehicle_id'];
+    $mechanic_id      = (int)$_POST['mechanic_id'];
+    $issue_description = trim(htmlspecialchars($_POST['issue_description']));
+    $priority         = $_POST['priority'];
+    $reported_by      = currentUserId();
+
+    $stmt = $conn->prepare("INSERT INTO maintenance_requests (vehicle_id, reported_by, assigned_mechanic_id, issue_description, priority) VALUES (?, ?, ?, ?, ?)");
+    $stmt->bind_param("iiiss", $vehicle_id, $reported_by, $mechanic_id, $issue_description, $priority);
+    if ($stmt->execute()) {
+        $new_req_id   = $conn->insert_id;
+        $maintMessage = 'success';
+        // Mark vehicle as maintenance
+        $conn->query("UPDATE vehicles SET status='maintenance' WHERE vehicle_id=$vehicle_id");
+        // Audit log
+        $uid = $reported_by;
+        $det = "Maintenance request MNT-" . str_pad($new_req_id, 3, '0', STR_PAD_LEFT) . " assigned (priority: $priority)";
+        $al  = $conn->prepare("INSERT INTO audit_log (user_id, action, target_type, target_id, detail) VALUES (?, 'maintenance_assigned', 'vehicle', ?, ?)");
+        $al->bind_param("iis", $uid, $vehicle_id, $det);
+        $al->execute(); $al->close();
+    } else {
+        $maintMessage = 'error';
+    }
+    $stmt->close();
+}
+
+$drivers     = $conn->query("SELECT user_id, name FROM users WHERE role='driver' AND status='active'");
+$vehicles    = $conn->query("SELECT vehicle_id, registration_no, vehicle_type FROM vehicles WHERE status='available'");
+$allVehicles = $conn->query("SELECT vehicle_id, registration_no, vehicle_type FROM vehicles ORDER BY registration_no ASC");
+$mechanics   = $conn->query("SELECT user_id, name FROM users WHERE role='mechanic' AND status='active'");
 
 $pageTitle   = 'Assign Work';
 $currentPage = 'assign_work.php';
@@ -81,9 +128,7 @@ include __DIR__ . '/../includes/header.php';
               <label for="driver">Assign Driver *</label>
               <select id="driver" name="driver_id" data-required data-err-id="err-driver">
                 <option value="">-- Select driver --</option>
-                <?php
-                $drivers->data_seek(0);
-                while ($d = $drivers->fetch_assoc()): ?>
+                <?php $drivers->data_seek(0); while ($d = $drivers->fetch_assoc()): ?>
                   <option value="<?= $d['user_id'] ?>"><?= htmlspecialchars($d['name']) ?></option>
                 <?php endwhile; ?>
               </select>
@@ -93,9 +138,7 @@ include __DIR__ . '/../includes/header.php';
               <label for="vehicle">Assign Vehicle *</label>
               <select id="vehicle" name="vehicle_id" data-required data-err-id="err-vehicle">
                 <option value="">-- Select vehicle --</option>
-                <?php
-                $vehicles->data_seek(0);
-                while ($v = $vehicles->fetch_assoc()): ?>
+                <?php $vehicles->data_seek(0); while ($v = $vehicles->fetch_assoc()): ?>
                   <option value="<?= $v['vehicle_id'] ?>"><?= htmlspecialchars($v['registration_no']) ?> (<?= ucfirst($v['vehicle_type']) ?>)</option>
                 <?php endwhile; ?>
               </select>
@@ -141,16 +184,19 @@ include __DIR__ . '/../includes/header.php';
       </div>
       <div class="card" style="max-width:640px;margin:0 auto;padding:32px 40px;">
         <div class="card-header">New Maintenance Request</div>
-        <div class="alert alert-success" id="maintSuccess" style="display:none;">Maintenance request assigned successfully!</div>
-        <form id="maintForm" novalidate>
+        <?php if ($maintMessage === 'success'): ?>
+          <div class="alert alert-success">Maintenance request submitted successfully!</div>
+        <?php elseif ($maintMessage === 'error'): ?>
+          <div class="alert alert-danger">Failed to submit request. Please try again.</div>
+        <?php endif; ?>
+        <form id="maintForm" method="POST" action="" novalidate>
+          <input type="hidden" name="form_type" value="maintenance">
           <div class="form-grid">
             <div class="form-group full">
               <label for="maint-vehicle">Vehicle *</label>
-              <select id="maint-vehicle" name="vehicle" data-required data-err-id="err-mvehicle">
+              <select id="maint-vehicle" name="vehicle_id" data-required data-err-id="err-mvehicle">
                 <option value="">-- Select vehicle --</option>
-                <?php
-                $vehicles->data_seek(0);
-                while ($v = $vehicles->fetch_assoc()): ?>
+                <?php while ($v = $allVehicles->fetch_assoc()): ?>
                   <option value="<?= $v['vehicle_id'] ?>"><?= htmlspecialchars($v['registration_no']) ?> (<?= ucfirst($v['vehicle_type']) ?>)</option>
                 <?php endwhile; ?>
               </select>
@@ -165,13 +211,16 @@ include __DIR__ . '/../includes/header.php';
               <label for="priority">Priority *</label>
               <select id="priority" name="priority" data-required data-err-id="err-priority">
                 <option value="">-- Select priority --</option>
-                <option>Low</option><option>Medium</option><option>High</option><option>Critical</option>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="urgent">Urgent</option>
               </select>
               <span class="error-msg" id="err-priority"></span>
             </div>
             <div class="form-group">
               <label for="mechanic">Assign to Mechanic *</label>
-              <select id="mechanic" name="mechanic" data-required data-err-id="err-mechanic">
+              <select id="mechanic" name="mechanic_id" data-required data-err-id="err-mechanic">
                 <option value="">-- Select mechanic --</option>
                 <?php while ($m = $mechanics->fetch_assoc()): ?>
                   <option value="<?= $m['user_id'] ?>"><?= htmlspecialchars($m['name']) ?></option>
@@ -203,13 +252,14 @@ include __DIR__ . '/../includes/header.php';
     })();
     <?php if ($tripMessage): ?>
     document.addEventListener('DOMContentLoaded', function(){ showView('trip-form-view'); });
+    <?php elseif ($maintMessage): ?>
+    document.addEventListener('DOMContentLoaded', function(){ showView('maint-form-view'); });
     <?php endif; ?>
     document.getElementById('assignTripForm').addEventListener('submit', function(e) {
       if (!validateForm('assignTripForm')) e.preventDefault();
     });
     document.getElementById('maintForm').addEventListener('submit', function(e) {
-      e.preventDefault();
-      if (validateForm('maintForm')) { this.reset(); document.getElementById('maintSuccess').style.display='block'; }
+      if (!validateForm('maintForm')) e.preventDefault();
     });
   </script>
 

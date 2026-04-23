@@ -46,16 +46,13 @@ include __DIR__ . '/../includes/header.php';
       </div>
       <div class="profile-field">
         <span class="pf-label">Member Since</span>
-        <span class="pf-value">January 2025</span>
+        <span class="pf-value"><?= date('F Y', strtotime($user['created_at'])) ?></span>
       </div>
       <div class="profile-field">
-        <span class="pf-label">Last Login</span>
-        <span class="pf-value">31 Mar 2026, 09:02 AM</span>
-      </div>
-
-      <div style="margin-top:24px;">
-        <a href="#" class="btn btn-primary">Edit Profile</a>
-        <a href="#" class="btn btn-secondary" style="margin-left:10px;">Change Password</a>
+        <span class="pf-label">Account Status</span>
+        <span class="pf-value">
+          <span class="badge" style="background-color:<?= $user['status'] === 'active' ? '#27ae60' : '#e74c3c' ?>;"><?= ucfirst($user['status']) ?></span>
+        </span>
       </div>
     </div>
 

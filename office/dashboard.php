@@ -13,7 +13,7 @@ $tripsToday   = $conn->query("SELECT COUNT(*) as c FROM trips WHERE scheduled_da
 $inProgress   = $conn->query("SELECT COUNT(*) as c FROM trips WHERE status='in_progress'")->fetch_assoc()['c'];
 $driversAvail = $conn->query("SELECT COUNT(*) as c FROM users WHERE role='driver' AND status='active'")->fetch_assoc()['c'];
 $delayed      = $conn->query("SELECT COUNT(*) as c FROM trips WHERE status='assigned' AND scheduled_date < CURDATE()")->fetch_assoc()['c'];
-$maintReqs    = $conn->query("SELECT COUNT(*) as c FROM vehicles WHERE status='maintenance'")->fetch_assoc()['c'];
+$maintReqs    = $conn->query("SELECT COUNT(*) as c FROM maintenance_requests WHERE status IN ('open','in_progress')")->fetch_assoc()['c'];
 $maintVehicles = $conn->query("SELECT COUNT(*) as c FROM vehicles WHERE status='in_transit'")->fetch_assoc()['c'];
 
 $recentTrips  = $conn->query("
@@ -65,10 +65,10 @@ include __DIR__ . '/../includes/header.php';
     <div class="card">
       <div class="card-header">Quick Actions</div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
-        <a href="/WPL/logistics-portal/office/assign_work.php#trip" class="btn btn-primary" style="justify-content:center;padding:14px 10px;font-size:13px;">Assign Trip</a>
-        <a href="/WPL/logistics-portal/office/assign_work.php#maintenance" class="btn btn-primary" style="justify-content:center;padding:14px 10px;font-size:13px;">Assign Maintenance</a>
-        <a href="/WPL/logistics-portal/office/view_records.php#trips" class="btn btn-primary" style="justify-content:center;padding:14px 10px;font-size:13px;">View Trips</a>
-        <a href="/WPL/logistics-portal/office/view_records.php#maintenance" class="btn btn-primary" style="justify-content:center;padding:14px 10px;font-size:13px;">View Maintenance</a>
+        <a href="/logistics-portal/office/assign_work.php#trip" class="btn btn-primary" style="justify-content:center;padding:14px 10px;font-size:13px;">Assign Trip</a>
+        <a href="/logistics-portal/office/assign_work.php#maintenance" class="btn btn-primary" style="justify-content:center;padding:14px 10px;font-size:13px;">Assign Maintenance</a>
+        <a href="/logistics-portal/office/view_records.php#trips" class="btn btn-primary" style="justify-content:center;padding:14px 10px;font-size:13px;">View Trips</a>
+        <a href="/logistics-portal/office/view_records.php#maintenance" class="btn btn-primary" style="justify-content:center;padding:14px 10px;font-size:13px;">View Maintenance</a>
       </div>
     </div>
 

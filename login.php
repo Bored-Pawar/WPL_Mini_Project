@@ -3,7 +3,7 @@ require_once __DIR__ . '/config/auth.php';
 
 // Redirect already-logged-in users to their dashboard
 if (isLoggedIn()) {
-    header('Location: /WPL/logistics-portal/' . getUserRole() . '/dashboard.php');
+    header('Location: /logistics-portal/' . getUserRole() . '/dashboard.php');
     exit;
 }
 
@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['role']      = $user['role'];
         $_SESSION['username']  = $user['username'];
 
-        header('Location: /WPL/logistics-portal/' . $user['role'] . '/dashboard.php');
+        header('Location: /logistics-portal/' . $user['role'] . '/dashboard.php');
         exit;
     } else {
         $error = 'Invalid username or password.';
@@ -122,7 +122,7 @@ if (isset($_GET['error']) && $_GET['error'] === 'unauthorized') {
     </form>
 
     <div class="login-footer">
-      <a href="/WPL/logistics-portal/index.php">Back to Home</a>
+      <a href="/logistics-portal/index.php">Back to Home</a>
     </div>
 
     <div class="credentials-hint">
@@ -134,7 +134,7 @@ if (isset($_GET['error']) && $_GET['error'] === 'unauthorized') {
     </div>
   </div>
 
-  <script src="/WPL/logistics-portal/js/validation.js"></script>
+  <script src="/logistics-portal/js/validation.js"></script>
   <script>
     document.getElementById('loginForm').addEventListener('submit', function(e) {
       if (!validateForm('loginForm')) {

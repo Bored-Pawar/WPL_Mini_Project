@@ -102,7 +102,7 @@ include __DIR__ . '/../includes/header.php';
 
         <div style="margin-top:24px;display:flex;gap:12px;">
           <button type="submit" class="btn btn-primary">Create User</button>
-          <a href="/WPL/logistics-portal/admin/manage_users.php" class="btn btn-secondary">Cancel</a>
+          <a href="/logistics-portal/admin/manage_users.php" class="btn btn-secondary">Cancel</a>
         </div>
       </form>
     </div>

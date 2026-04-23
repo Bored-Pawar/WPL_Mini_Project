@@ -19,7 +19,7 @@ function currentUserId() {
 
 function requireLogin() {
     if (!isLoggedIn()) {
-        header('Location: /WPL/logistics-portal/login.php');
+        header('Location: /logistics-portal/login.php');
         exit;
     }
 }
@@ -27,7 +27,7 @@ function requireLogin() {
 function requireRole($roles) {
     requireLogin();
     if (!in_array(getUserRole(), (array)$roles)) {
-        header('Location: /WPL/logistics-portal/login.php?error=unauthorized');
+        header('Location: /logistics-portal/login.php?error=unauthorized');
         exit;
     }
 }

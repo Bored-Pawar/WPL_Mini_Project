@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= htmlspecialchars($pageTitle) ?> — Logistics Portal</title>
-  <link rel="stylesheet" href="/WPL/logistics-portal/css/style.css">
+  <link rel="stylesheet" href="/logistics-portal/css/style.css">
   <?php if (!empty($extraStyles)): ?>
   <style><?= $extraStyles ?></style>
   <?php endif; ?>
@@ -27,29 +27,31 @@
       <div class="sidebar-section-label"><?= htmlspecialchars($sidebarLabel) ?></div>
       <nav>
         <?php if ($userRole === 'admin'): ?>
-          <a href="/WPL/logistics-portal/admin/dashboard.php"<?= $currentPage === 'dashboard.php' ? ' class="active"' : '' ?>>Dashboard</a>
-          <a href="/WPL/logistics-portal/admin/manage_users.php"<?= $currentPage === 'manage_users.php' ? ' class="active"' : '' ?>>Manage Users</a>
-          <a href="/WPL/logistics-portal/admin/manage_vehicles.php"<?= $currentPage === 'manage_vehicles.php' ? ' class="active"' : '' ?>>Manage Vehicles</a>
-          <a href="/WPL/logistics-portal/admin/settings.php"<?= $currentPage === 'settings.php' ? ' class="active"' : '' ?>>System Settings</a>
+          <a href="/logistics-portal/admin/dashboard.php"<?= $currentPage === 'dashboard.php' ? ' class="active"' : '' ?>>Dashboard</a>
+          <a href="/logistics-portal/admin/manage_users.php"<?= $currentPage === 'manage_users.php' ? ' class="active"' : '' ?>>Manage Users</a>
+          <a href="/logistics-portal/admin/manage_vehicles.php"<?= $currentPage === 'manage_vehicles.php' ? ' class="active"' : '' ?>>Manage Vehicles</a>
+          <a href="/logistics-portal/admin/settings.php"<?= $currentPage === 'settings.php' ? ' class="active"' : '' ?>>System Settings</a>
+          <a href="/logistics-portal/admin/view_feedback.php"<?= $currentPage === 'view_feedback.php' ? ' class="active"' : '' ?>>View Feedback</a>
         <?php elseif ($userRole === 'office'): ?>
-          <a href="/WPL/logistics-portal/office/dashboard.php"<?= $currentPage === 'dashboard.php' ? ' class="active"' : '' ?>>Dashboard</a>
-          <a href="/WPL/logistics-portal/office/assign_work.php"<?= $currentPage === 'assign_work.php' ? ' class="active"' : '' ?>>Assign Work</a>
-          <a href="/WPL/logistics-portal/office/view_records.php"<?= $currentPage === 'view_records.php' ? ' class="active"' : '' ?>>View Records</a>
+          <a href="/logistics-portal/office/dashboard.php"<?= $currentPage === 'dashboard.php' ? ' class="active"' : '' ?>>Dashboard</a>
+          <a href="/logistics-portal/office/assign_work.php"<?= $currentPage === 'assign_work.php' ? ' class="active"' : '' ?>>Assign Work</a>
+          <a href="/logistics-portal/office/view_records.php"<?= $currentPage === 'view_records.php' ? ' class="active"' : '' ?>>View Records</a>
         <?php elseif ($userRole === 'driver'): ?>
-          <a href="/WPL/logistics-portal/driver/dashboard.php"<?= $currentPage === 'dashboard.php' ? ' class="active"' : '' ?>>Dashboard</a>
-          <a href="/WPL/logistics-portal/driver/my_trips.php"<?= $currentPage === 'my_trips.php' ? ' class="active"' : '' ?>>My Trips</a>
-          <a href="/WPL/logistics-portal/driver/forms.php"<?= $currentPage === 'forms.php' ? ' class="active"' : '' ?>>Forms</a>
+          <a href="/logistics-portal/driver/dashboard.php"<?= $currentPage === 'dashboard.php' ? ' class="active"' : '' ?>>Dashboard</a>
+          <a href="/logistics-portal/driver/my_trips.php"<?= $currentPage === 'my_trips.php' ? ' class="active"' : '' ?>>My Trips</a>
+          <a href="/logistics-portal/driver/forms.php"<?= $currentPage === 'forms.php' ? ' class="active"' : '' ?>>Forms</a>
         <?php elseif ($userRole === 'mechanic'): ?>
-          <a href="/WPL/logistics-portal/mechanic/dashboard.php"<?= $currentPage === 'dashboard.php' ? ' class="active"' : '' ?>>Dashboard</a>
-          <a href="/WPL/logistics-portal/mechanic/requests.php"<?= $currentPage === 'requests.php' ? ' class="active"' : '' ?>>Service Requests</a>
-          <a href="/WPL/logistics-portal/mechanic/vehicle_status.php"<?= $currentPage === 'vehicle_status.php' ? ' class="active"' : '' ?>>Vehicle Status</a>
+          <a href="/logistics-portal/mechanic/dashboard.php"<?= $currentPage === 'dashboard.php' ? ' class="active"' : '' ?>>Dashboard</a>
+          <a href="/logistics-portal/mechanic/requests.php"<?= $currentPage === 'requests.php' ? ' class="active"' : '' ?>>Service Requests</a>
+          <a href="/logistics-portal/mechanic/vehicle_status.php"<?= $currentPage === 'vehicle_status.php' ? ' class="active"' : '' ?>>Vehicle Status</a>
         <?php endif; ?>
       </nav>
     </div>
     <div class="sidebar-section">
       <nav>
-        <a href="/WPL/logistics-portal/shared/profile.php"<?= $currentPage === 'profile.php' ? ' class="active"' : '' ?>>Profile</a>
-        <a href="/WPL/logistics-portal/logout.php">Logout</a>
+        <a href="/logistics-portal/shared/profile.php"<?= $currentPage === 'profile.php' ? ' class="active"' : '' ?>>Profile</a>
+        <a href="/logistics-portal/shared/feedback.php"<?= $currentPage === 'feedback.php' ? ' class="active"' : '' ?>>Feedback</a>
+        <a href="/logistics-portal/logout.php">Logout</a>
       </nav>
     </div>
   </aside>
@@ -58,7 +60,7 @@
     <span class="topbar-brand">Logistics Portal</span>
     <div class="topbar-right">
       <span class="topbar-user"><?= htmlspecialchars($userName) ?></span>
-      <a href="/WPL/logistics-portal/logout.php" class="topbar-logout">Logout</a>
+      <a href="/logistics-portal/logout.php" class="topbar-logout">Logout</a>
     </div>
   </header>
 

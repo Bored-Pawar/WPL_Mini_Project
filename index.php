@@ -41,11 +41,11 @@
   <nav class="navbar">
     <span class="navbar-brand">Logistics Portal</span>
     <div class="navbar-links">
-      <a href="/WPL/logistics-portal/feedback_public.php">Feedback</a>
+      <a href="/logistics-portal/feedback_public.php">Feedback</a>
       <?php if (isLoggedIn()): ?>
-        <a href="/WPL/logistics-portal/<?= getUserRole() ?>/dashboard.php" class="btn-nav-login">Go to Dashboard</a>
+        <a href="/logistics-portal/<?= getUserRole() ?>/dashboard.php" class="btn-nav-login">Go to Dashboard</a>
       <?php else: ?>
-        <a href="/WPL/logistics-portal/login.php" class="btn-nav-login">Login</a>
+        <a href="/logistics-portal/login.php" class="btn-nav-login">Login</a>
       <?php endif; ?>
     </div>
   </nav>
@@ -54,8 +54,8 @@
     <h1>Manage Logistics <span>Smarter</span></h1>
     <p>A unified platform for fleet management, trip tracking, and team coordination — built for efficiency.</p>
     <div class="hero-actions">
-      <a href="/WPL/logistics-portal/login.php" class="btn-hero-primary">Get Started</a>
-      <a href="/WPL/logistics-portal/feedback_public.php" class="btn-hero-outline">Give Feedback</a>
+      <a href="/logistics-portal/login.php" class="btn-hero-primary">Get Started</a>
+      <a href="/logistics-portal/feedback_public.php" class="btn-hero-outline">Give Feedback</a>
     </div>
   </section>
 
@@ -78,7 +78,7 @@
   </section>
 
   <footer>
-    &copy; 2026 Logistics Portal &mdash; <a href="/WPL/logistics-portal/feedback_public.php">Submit Feedback</a>
+    &copy; 2026 Logistics Portal &mdash; <a href="/logistics-portal/feedback_public.php">Submit Feedback</a>
   </footer>
 
 </body>

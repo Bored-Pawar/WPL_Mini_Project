@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Feedback — Logistics Portal</title>
-  <link rel="stylesheet" href="/WPL/logistics-portal/css/style.css">
+  <link rel="stylesheet" href="/logistics-portal/css/style.css">
   <style>
     body { background: linear-gradient(135deg, #0d1b2a 0%, #1a3a5c 100%); min-height: 100vh; display: flex; flex-direction: column; }
     .pub-nav { background: rgba(13,27,42,.8); padding: 0 40px; height: 56px; display: flex; align-items: center; justify-content: space-between; }
@@ -40,8 +40,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body>
 
   <nav class="pub-nav">
-    <a href="/WPL/logistics-portal/index.php" class="pub-nav-brand">Logistics Portal</a>
-    <a href="/WPL/logistics-portal/login.php">Login &rarr;</a>
+    <a href="/logistics-portal/index.php" class="pub-nav-brand">Logistics Portal</a>
+    <a href="/logistics-portal/login.php">Login &rarr;</a>
   </nav>
 
   <div class="feedback-wrap">
@@ -81,7 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
   </div>
 
-  <script src="/WPL/logistics-portal/js/validation.js"></script>
+  <script src="/logistics-portal/js/validation.js"></script>
   <script>
     document.getElementById('feedbackForm').addEventListener('submit', function(e) {
       if (!validateForm('feedbackForm')) e.preventDefault();
